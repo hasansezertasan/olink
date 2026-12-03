@@ -232,6 +232,82 @@ request, so the repo must allow Actions to create and approve pull requests.
 UI equivalent: **Settings → Actions → General → Workflow permissions** — enable
 **Allow GitHub Actions to create and approve pull requests**.
 
+Allow ``pull_request_target`` for the pull-request metadata workflows
+---------------------------------------------------------------------
+
+Since 2026-12-02 GitHub blocks ``pull_request_target`` in public repositories
+unless an Actions event policy allows it. Six generated workflows use it:
+``check-pr-title.yml``, ``check-branch-name.yml``, ``check-linked-issues.yml``,
+``task-completed-check.yml``, ``label.yml`` and ``issue-manager.yml``. Without
+the policy every run ends in ``startup_failure`` with no jobs, and the required
+title, branch, linked-issue and task-list checks wait forever on every pull
+request. These workflows never check out or run pull-request code; they only
+read event metadata and write labels, comments and check runs, which is the
+case GitHub's guidance allows. The policy targets only these files, and its
+event allowlist also keeps ``issue-manager.yml``'s other triggers. Private and
+internal repositories are not affected.
+
+**[AGENT]** Create the policy, or bring an existing one up to date (safe to
+re-run after a template update changes the list):
+
+.. code-block:: sh
+
+   repo='hasansezertasan/olink'
+   name='Allow pull_request_target for metadata-only PR workflows'
+   paths='[".github/workflows/check-pr-title.yml",
+     ".github/workflows/check-branch-name.yml",
+     ".github/workflows/check-linked-issues.yml",
+     ".github/workflows/task-completed-check.yml",
+     ".github/workflows/label.yml",
+     ".github/workflows/issue-manager.yml"]'
+   events='["pull_request_target", "schedule", "issue_comment", "issues",
+     "workflow_dispatch"]'
+   api='X-GitHub-Api-Version: 2026-03-10'
+   id="$(NAME="$name" gh api -H "$api" "repos/$repo/actions/policies" \
+     --jq '.policies[] | select(.name == env.NAME and .source_type == "Repository") | .id')"
+   jq -n --arg name "$name" --argjson paths "$paths" --argjson events "$events" '{
+     name: $name, enforcement: "active",
+     conditions: {workflow_path: {include: $paths, exclude: []}},
+     rules: [{type: "restrict_action_events", parameters: {allowed_events: $events}}]
+   }' |
+   if [ -n "$id" ]; then
+     gh api -X PUT -H "$api" "repos/$repo/actions/policies/$id" --input -
+   else
+     gh api -X POST -H "$api" "repos/$repo/actions/policies" --input -
+   fi
+
+**[CHECK]** The policy must match exactly (the list endpoint omits rules, so
+read it by id):
+
+.. code-block:: sh
+
+   repo='hasansezertasan/olink'
+   name='Allow pull_request_target for metadata-only PR workflows'
+   paths='[".github/workflows/check-pr-title.yml",
+     ".github/workflows/check-branch-name.yml",
+     ".github/workflows/check-linked-issues.yml",
+     ".github/workflows/task-completed-check.yml",
+     ".github/workflows/label.yml",
+     ".github/workflows/issue-manager.yml"]'
+   events='["pull_request_target", "schedule", "issue_comment", "issues",
+     "workflow_dispatch"]'
+   api='X-GitHub-Api-Version: 2026-03-10'
+   id="$(NAME="$name" gh api -H "$api" "repos/$repo/actions/policies" \
+     --jq '.policies[] | select(.name == env.NAME and .source_type == "Repository") | .id')"
+   gh api -H "$api" "repos/$repo/actions/policies/$id" |
+     jq -e --argjson paths "$paths" --argjson events "$events" '
+       .enforcement == "active"
+       and (.conditions.workflow_path.include | sort) == ($paths | sort)
+       and .conditions.workflow_path.exclude == []
+       and (.rules | length) == 1
+       and .rules[0].type == "restrict_action_events"
+       and (.rules[0].parameters.allowed_events | sort) == ($events | sort)' >/dev/null
+
+UI equivalent: **Settings → Actions → Policies** — add a policy that targets the
+six workflow files above and allows those events. A pull request opened before
+the policy existed keeps its ``startup_failure`` runs; push a commit (or close
+and reopen it) to run the checks again.
+
 Release immutability
 --------------------
 
@@ -690,7 +766,7 @@ Actions to create and approve pull requests* setting release-please needs (the
 
 To add people, either edit ``.all-contributorsrc`` (or run the
 `CLI <https://allcontributors.org/docs/en/cli/usage>`_, which is pinned in
-``mise.toml``: ``mise exec -- all-contributors add <user> <contributions>``) and
+``.config/mise.toml``: ``mise exec -- all-contributors add <user> <contributions>``) and
 let the workflow regenerate, or install the
 `bot <https://allcontributors.org/docs/en/bot/usage>`_ for
 ``@all-contributors please add @user for code`` comments.

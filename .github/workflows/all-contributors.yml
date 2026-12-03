@@ -32,7 +32,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up Python
-        # `mise install` below installs every tool in mise.toml — including
+        # `mise install` below installs every tool in .config/mise.toml — including
         # cobo (pipx backend, Requires-Python >=3.14) — with the runner's
         # system Python when setup-python/setup-uv have not run yet, and
         # without uv on PATH mise falls back from uvx to pipx, which ignores
@@ -44,7 +44,7 @@ jobs:
       - name: Set up uv
         uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e  # v10.4.1
       - name: Install mise tools
-        # all-contributors-cli is pinned in mise.toml (npm backend, Renovate-tracked)
+        # all-contributors-cli is pinned in .config/mise.toml (npm backend, Renovate-tracked)
         # and run via `mise exec`, mirroring how the ghalint hook is invoked.
         uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
       - name: Regenerate the contributors table
