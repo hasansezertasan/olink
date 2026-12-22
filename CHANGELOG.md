@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/hasansezertasan/olink/compare/v0.4.0...v0.4.1) (2026-12-22)
+
+
+### 🧪 Tests
+
+* isolate TUI tests from the developer's pinned targets ([#313](https://github.com/hasansezertasan/olink/issues/313)) ([b4906ad](https://github.com/hasansezertasan/olink/commit/b4906ad28ece66163767964fb55250b09f5fd941))
+
 ## [0.4.0](https://github.com/hasansezertasan/olink/compare/v0.3.0...v0.4.0) (2026-10-18)
 
 
