@@ -74,6 +74,17 @@ def init_git_with_config(config_name: str, dest: str) -> None:
 
 
 @pytest.fixture
+def isolated_config_dir(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Keep the developer's real pins out of a test.
+
+    Pinned targets sort first, so a ``~/.config/olink/pins.json`` on the machine
+    reorders the TUI list and pin actions would write to it.
+    Apply with ``pytest.mark.usefixtures("isolated_config_dir")``.
+    """
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg-config"))
+
+
+@pytest.fixture
 def temp_dir() -> Iterator[str]:
     """Create a temporary directory."""
     with tempfile.TemporaryDirectory() as tmpdir:

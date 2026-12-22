@@ -12,6 +12,9 @@ from olink.tui.app import OlinkTUI, launch_tui
 from olink.tui.models import TargetItem, build_all_targets, build_available_targets
 from olink.tui.widgets import SearchInput, StatusBar, TargetListWidget, TargetRow
 
+# Pinned targets sort first; keep the developer's real pins out of the list.
+pytestmark = pytest.mark.usefixtures("isolated_config_dir")
+
 
 class TestCopyToClipboard:
     """Tests for copy_to_clipboard action."""
